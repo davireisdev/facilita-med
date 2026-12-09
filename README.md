@@ -15,7 +15,7 @@ A ideia é que qualquer pessoa consiga usar: a marcenaria é só o exemplo. Quem
 | Interface | React + Vite |
 | Estilo | Tailwind CSS |
 | Ícones | Lucide Icons |
-| Dados (agora) | `localStorage` |
+| Dados (agora) | IndexedDB (offline primeiro), PWA |
 | Dados (próxima etapa) | Supabase |
 
 ## Regras de negócio
@@ -66,19 +66,42 @@ Botão flutuante (FAB) ou fixo na parte de baixo da tela no celular. Abre um mod
 - Editar ou excluir cada lançamento.
 - Botão para **exportar em CSV** o extrato filtrado.
 
-## Persistência de dados
+## Persistência de dados (offline primeiro)
 
-A camada de dados fica isolada em um hook/serviço, **`useTransactions.js`**, usando `localStorage` por enquanto.
+O app grava e lê **sempre no aparelho** (IndexedDB), com ou sem internet. A sincronização com o servidor acontece por trás, sem a tela esperar.
 
-Os métodos já nascem **assíncronos**, para que trocar o `localStorage` pelo client do Supabase mexa só nesse arquivo, sem precisar alterar as telas:
+| Arquivo | Papel |
+|---|---|
+| `src/services/localTransactionsStore.js` | CRUD local no IndexedDB; cada alteração entra na fila de envio (outbox) |
+| `src/services/syncEngine.js` | Envia a fila e baixa o que mudou no servidor |
+| `src/services/index.js` | Liga as duas peças e define o adaptador remoto (`null` = só local) |
+| `src/hooks/useTransactions.js` | Estado React: lista, métodos e status da sincronização |
+
+Métodos usados pelas telas (todos assíncronos):
 
 | Método | Faz o quê |
 |---|---|
-| `getTransactions()` | Lista os lançamentos |
+| `getTransactions()` | Lista os lançamentos ativos |
 | `addTransaction(dados)` | Cria um lançamento |
-| `deleteTransaction(id)` | Exclui um lançamento |
+| `updateTransaction(id, dados)` | Edita um lançamento |
+| `deleteTransaction(id)` | Exclui (exclusão lógica, com `deletedAt`, para chegar aos outros aparelhos) |
 
-Cada lançamento guarda: tipo, valor, descrição/destinatário, data e hora, e se foi descontado do salário (só para gastos da marcenaria).
+Cada lançamento guarda: `id` (UUID gerado no aparelho), tipo, valor em centavos, descrição, data/hora, se foi descontado do salário (só gasto do negócio), `createdAt`, `updatedAt` e `deletedAt`.
+
+### Como a sincronização funciona
+
+- **Quando roda:** ao abrir o app, ao voltar para ele, quando a internet volta, depois de cada alteração e a cada 60 s.
+- **Envio:** manda os registros da outbox (upsert por `id`, então reenviar não duplica).
+- **Recebimento:** pede ao servidor o que mudou depois do último cursor e grava no aparelho.
+- **Conflito:** vence o `updatedAt` mais recente.
+- **iPhone:** o Safari não sincroniza com o app fechado; o que ficou pendente sobe na próxima vez que o app abrir com internet.
+
+Contrato do adaptador remoto:
+
+| Método | Faz o quê |
+|---|---|
+| `push(records)` | Grava os registros (upsert por `id`) |
+| `pull(cursor)` | Devolve `{ records, cursor }` com o que mudou depois de `cursor` (`null` = tudo). O cursor vem do relógio do servidor |
 
 ## Roadmap
 
@@ -86,7 +109,8 @@ Cada lançamento guarda: tipo, valor, descrição/destinatário, data e hora, e 
 - [ ] Modal "+ Novo Pix" com máscara de moeda
 - [ ] Extrato com abas, edição e exclusão
 - [ ] Exportar extrato filtrado em CSV
-- [ ] Trocar `localStorage` pelo Supabase
+- [x] PWA instalável e dados offline com fila de sincronização
+- [ ] Adaptador remoto do Supabase (tabela + RLS)
 - [ ] Nome do negócio editável ("Marcenaria" vira o que a pessoa quiser)
 - [ ] Relatório inteligente (resumos e alertas automáticos sobre os gastos)
 
@@ -109,6 +133,28 @@ Para rodar o projeto (React + Vite):
 npm install
 npm run dev
 ```
+
+| Script | Faz o quê |
+|---|---|
+| `npm run dev` | Servidor de desenvolvimento |
+| `npm test` | Testes (Vitest) |
+| `npm run lint` | Lint (oxlint) |
+| `npm run build` | Build de produção |
+| `npm run generate-pwa-assets` | Gera os ícones do PWA a partir de `public/logo.svg` |
+
+### Estrutura
+
+```text
+src/
+├── domain/         # regras puras: tipos de Pix, cálculo dos cards, filtro por mês
+├── lib/            # utilitários (formatação e parsing de BRL)
+├── services/       # IndexedDB local, fila de envio e sincronização
+├── hooks/          # useTransactions (dados + status de sync), useOnlineStatus
+├── test/           # utilitários de teste (servidor falso, store em memória)
+└── components/     # telas e componentes de UI
+```
+
+Valores são guardados em **centavos** (inteiro) para evitar erro de arredondamento. Datas em ISO; o filtro de mês usa o fuso local.
 
 <details>
 <summary>Prompt original do projeto</summary>

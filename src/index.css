@@ -1,0 +1,18 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-salary: var(--color-emerald-600);
+  --color-salary-soft: var(--color-emerald-50);
+  --color-expense: var(--color-orange-600);
+  --color-expense-soft: var(--color-orange-50);
+  --color-business: var(--color-blue-600);
+  --color-business-soft: var(--color-blue-50);
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  @apply bg-slate-100 text-slate-900 antialiased;
+}
