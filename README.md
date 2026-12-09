@@ -105,10 +105,10 @@ Contrato do adaptador remoto:
 
 ## Roadmap
 
-- [ ] Cards de resumo + seletor de mês/ano
-- [ ] Modal "+ Novo Pix" com máscara de moeda
-- [ ] Extrato com abas, edição e exclusão
-- [ ] Exportar extrato filtrado em CSV
+- [x] Cards de resumo + seletor de mês/ano
+- [x] Modal "+ Novo Pix" com máscara de moeda
+- [x] Extrato com abas, edição e exclusão
+- [x] Exportar extrato filtrado em CSV
 - [x] PWA instalável e dados offline com fila de sincronização
 - [ ] Adaptador remoto do Supabase (tabela + RLS)
 - [ ] Nome do negócio editável ("Marcenaria" vira o que a pessoa quiser)

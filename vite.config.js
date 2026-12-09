@@ -36,4 +36,8 @@ export default defineConfig({
       },
     }),
   ],
+  test: {
+    // Fuso fixo: datas exibidas e digitadas são locais, e os testes afirmam o horário exato.
+    env: { TZ: 'America/Sao_Paulo' },
+  },
 })

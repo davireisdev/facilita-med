@@ -16,3 +16,8 @@ html {
 body {
   @apply bg-slate-100 text-slate-900 antialiased;
 }
+
+/* Trava a rolagem da página enquanto uma gaveta (<dialog> modal) está aberta. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
