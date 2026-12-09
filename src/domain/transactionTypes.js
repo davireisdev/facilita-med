@@ -1,4 +1,5 @@
-export const BUSINESS_NAME = 'Marcenaria'
+/** Nome padrão do negócio. Cada usuário troca o dele nas configurações (Marcenaria, Borracharia…). */
+export const DEFAULT_BUSINESS_NAME = 'Marcenaria'
 
 export const TRANSACTION_TYPES = Object.freeze({
   SALARY_IN: 'salary_in',
@@ -6,23 +7,19 @@ export const TRANSACTION_TYPES = Object.freeze({
   BUSINESS_EXPENSE: 'business_expense',
 })
 
-export const TRANSACTION_TYPE_META = Object.freeze({
-  [TRANSACTION_TYPES.SALARY_IN]: {
-    label: 'Meu Salário',
-    shortLabel: 'Salário',
-    tone: 'salary',
-  },
-  [TRANSACTION_TYPES.SALARY_OUT]: {
-    label: 'Saída do Meu Salário',
-    shortLabel: 'Saídas Salário',
-    tone: 'expense',
-  },
-  [TRANSACTION_TYPES.BUSINESS_EXPENSE]: {
-    label: `Gasto da ${BUSINESS_NAME}`,
-    shortLabel: BUSINESS_NAME,
-    tone: 'business',
-  },
-})
+/** Textos de cada tipo. O 3º tipo usa o nome do negócio escolhido pelo usuário. */
+export function getTypeMeta(type, businessName = DEFAULT_BUSINESS_NAME) {
+  switch (type) {
+    case TRANSACTION_TYPES.SALARY_IN:
+      return { label: 'Meu Salário', shortLabel: 'Salário', tone: 'salary' }
+    case TRANSACTION_TYPES.SALARY_OUT:
+      return { label: 'Saída do Meu Salário', shortLabel: 'Saídas Salário', tone: 'expense' }
+    case TRANSACTION_TYPES.BUSINESS_EXPENSE:
+      return { label: `Gasto ${businessName}`, shortLabel: businessName, tone: 'business' }
+    default:
+      throw new Error(`Tipo de Pix inválido: ${type}`)
+  }
+}
 
 export const DEDUCT_FROM_SALARY_LABEL = 'Descontar este valor do meu salário pessoal'
 

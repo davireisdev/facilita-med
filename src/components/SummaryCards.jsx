@@ -1,13 +1,12 @@
 import { ArrowDownLeft, ArrowUpRight, Hammer } from 'lucide-react'
-import { BUSINESS_NAME } from '../domain/transactionTypes.js'
 import { TONE_CLASSES } from '../domain/tones.js'
 import { formatBRL } from '../lib/money.js'
 
-export function SummaryCards({ summary }) {
+export function SummaryCards({ summary, businessName }) {
   const secondary = [
     { label: 'Recebido (Salário)', cents: summary.receivedCents, tone: 'salary', Icon: ArrowDownLeft },
     { label: 'Saídas Pessoais', cents: summary.personalOutCents, tone: 'expense', Icon: ArrowUpRight },
-    { label: `Gasto ${BUSINESS_NAME}`, cents: summary.businessCents, tone: 'business', Icon: Hammer },
+    { label: `Gasto ${businessName}`, cents: summary.businessCents, tone: 'business', Icon: Hammer },
   ]
 
   return (

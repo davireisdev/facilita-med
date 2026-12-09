@@ -38,6 +38,7 @@ export default defineConfig({
   ],
   test: {
     // Fuso fixo: datas exibidas e digitadas são locais, e os testes afirmam o horário exato.
-    env: { TZ: 'America/Sao_Paulo' },
+    // Sem Supabase nos testes: nunca falam com a conta real, mesmo com .env.local preenchido.
+    env: { TZ: 'America/Sao_Paulo', VITE_SUPABASE_URL: '', VITE_SUPABASE_PUBLISHABLE_KEY: '' },
   },
 })
