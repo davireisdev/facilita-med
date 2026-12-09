@@ -6,7 +6,7 @@ Aplicação web responsiva (mobile-first) para controlar transferências Pix, se
 - o que **sai do salário** (gastos pessoais);
 - o que é **gasto do negócio**, no nosso caso a **marcenaria**.
 
-A ideia é que qualquer pessoa consiga usar: a marcenaria é só o exemplo. Quem trabalha com outra coisa troca o nome do negócio e continua com os gastos dele separados do salário.
+A ideia é que qualquer pessoa consiga usar: a marcenaria é só o exemplo. Na engrenagem ⚙, cada um troca o nome do negócio (Borracharia, Oficina, Loja…) e o 3º tipo de Pix, o card e a aba passam a usar esse nome.
 
 ## Stack
 
@@ -16,7 +16,7 @@ A ideia é que qualquer pessoa consiga usar: a marcenaria é só o exemplo. Quem
 | Estilo | Tailwind CSS |
 | Ícones | Lucide Icons |
 | Dados (agora) | IndexedDB (offline primeiro), PWA |
-| Dados (próxima etapa) | Supabase |
+| Nuvem | Supabase (Postgres + Auth), sem backend próprio: regras e segurança ficam no banco (RLS, constraints e triggers) |
 
 ## Regras de negócio
 
@@ -74,7 +74,9 @@ O app grava e lê **sempre no aparelho** (IndexedDB), com ou sem internet. A sin
 |---|---|
 | `src/services/localTransactionsStore.js` | CRUD local no IndexedDB; cada alteração entra na fila de envio (outbox) |
 | `src/services/syncEngine.js` | Envia a fila e baixa o que mudou no servidor |
-| `src/services/index.js` | Liga as duas peças e define o adaptador remoto (`null` = só local) |
+| `src/services/supabaseRemote.js` | Adaptador do Supabase (`push`, `pull` e o nome do negócio) |
+| `src/services/settingsStore.js` | Nome do negócio, salvo no aparelho e sincronizado |
+| `src/services/index.js` | Liga as peças; sem `.env.local`, o adaptador fica `null` (só local) |
 | `src/hooks/useTransactions.js` | Estado React: lista, métodos e status da sincronização |
 
 Métodos usados pelas telas (todos assíncronos):
@@ -110,16 +112,16 @@ Contrato do adaptador remoto:
 - [x] Extrato com abas, edição e exclusão
 - [x] Exportar extrato filtrado em CSV
 - [x] PWA instalável e dados offline com fila de sincronização
-- [ ] Adaptador remoto do Supabase (tabela + RLS)
-- [ ] Nome do negócio editável ("Marcenaria" vira o que a pessoa quiser)
+- [x] Adaptador remoto do Supabase (tabelas, RLS, triggers e login por código)
+- [x] Nome do negócio editável ("Marcenaria" vira o que a pessoa quiser)
+- [ ] Criar o projeto no Supabase e publicar com HTTPS ([passo a passo](docs/SUPABASE.md))
 - [ ] Relatório inteligente (resumos e alertas automáticos sobre os gastos)
 
 ## Pontos para alinharmos
 
 1. **Nome da opção:** o prompt usa duas versões, "Pago com meu salário pessoal" e "Descontar este valor do meu salário pessoal". Vale escolher uma.
-2. **Editar lançamento:** a lista de métodos não tem `updateTransaction(id, dados)`, que a edição vai precisar.
-3. **Saldo do mês ou acumulado:** os totais filtram pelo mês, mas "Saldo Pessoal **Atual**" pode querer dizer o saldo acumulado até hoje.
-4. **Cor da marcenaria:** azul separa melhor do vermelho e do verde para quem é daltônico. Âmbar fica parecido com o laranja da saída.
+2. **Saldo do mês ou acumulado:** os totais filtram pelo mês, mas "Saldo Pessoal **Atual**" pode querer dizer o saldo acumulado até hoje.
+3. **Cor da marcenaria:** azul separa melhor do vermelho e do verde para quem é daltônico. Âmbar fica parecido com o laranja da saída.
 
 ## Como trabalhar juntos
 
@@ -133,6 +135,8 @@ Para rodar o projeto (React + Vite):
 npm install
 npm run dev
 ```
+
+Para ligar a nuvem, siga [docs/SUPABASE.md](docs/SUPABASE.md): criar o projeto, rodar o SQL de `supabase/migrations/` e preencher o `.env.local` a partir do `.env.example`.
 
 | Script | Faz o quê |
 |---|---|
@@ -148,7 +152,7 @@ npm run dev
 src/
 ├── domain/         # regras puras: tipos de Pix, cálculo dos cards, filtro por mês
 ├── lib/            # utilitários (formatação e parsing de BRL)
-├── services/       # IndexedDB local, fila de envio e sincronização
+├── services/       # IndexedDB local, fila de envio, sincronização e adaptador do Supabase
 ├── hooks/          # useTransactions (dados + status de sync), useOnlineStatus
 ├── test/           # utilitários de teste (servidor falso, store em memória)
 └── components/     # telas e componentes de UI

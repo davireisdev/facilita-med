@@ -1,7 +1,7 @@
 import { Trash2, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { TONE_CLASSES } from '../domain/tones.js'
-import { DEDUCT_FROM_SALARY_LABEL, TRANSACTION_TYPES, TRANSACTION_TYPE_META } from '../domain/transactionTypes.js'
+import { DEDUCT_FROM_SALARY_LABEL, TRANSACTION_TYPES, getTypeMeta } from '../domain/transactionTypes.js'
 import { parseDateTimeLocalValue, toDateTimeLocalValue } from '../lib/dateTime.js'
 import { formatBRL, formatBRLInput, parseBRLInput } from '../lib/money.js'
 import { TRANSACTION_ICONS } from './transactionIcons.js'
@@ -28,7 +28,7 @@ const inputClass =
  * Gaveta de lançamento. Sem `transaction`, cria um Pix; com `transaction`, edita e permite excluir.
  * Fica montada só enquanto está aberta: fechar (Esc, X, toque fora ou após salvar) chama onClose.
  */
-export function TransactionSheet({ transaction = null, onClose, onAdd, onUpdate, onDelete }) {
+export function TransactionSheet({ transaction = null, businessName, onClose, onAdd, onUpdate, onDelete }) {
   const dialogRef = useRef(null)
   const pointerDownOnBackdrop = useRef(false)
   const titleId = useId()
@@ -122,7 +122,7 @@ export function TransactionSheet({ transaction = null, onClose, onAdd, onUpdate,
           <legend className="mb-2 text-sm font-medium text-slate-600">Tipo</legend>
           <div className="grid grid-cols-3 gap-2">
             {Object.values(TRANSACTION_TYPES).map((type) => {
-              const meta = TRANSACTION_TYPE_META[type]
+              const meta = getTypeMeta(type, businessName)
               const tone = TONE_CLASSES[meta.tone]
               const Icon = TRANSACTION_ICONS[type]
               const isSelected = form.type === type

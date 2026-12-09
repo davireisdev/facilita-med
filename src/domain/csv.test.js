@@ -48,8 +48,8 @@ describe('buildTransactionsCsv', () => {
 
     expect(linesOf(csv)).toEqual([
       HEADER,
-      '10/12/2026 12:04;Gasto da Marcenaria;Pix;-1,00;Sim',
-      '10/12/2026 12:03;Gasto da Marcenaria;Pix;-1,00;Não',
+      '10/12/2026 12:04;Gasto Marcenaria;Pix;-1,00;Sim',
+      '10/12/2026 12:03;Gasto Marcenaria;Pix;-1,00;Não',
       '10/12/2026 12:02;Meu Salário;Pix;1,00;',
       '10/12/2026 12:01;Saída do Meu Salário;Pix;-1,00;',
       '',

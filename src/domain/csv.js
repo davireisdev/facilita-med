@@ -1,6 +1,6 @@
 import { formatDateTimeBR } from '../lib/dateTime.js'
 import { sortByOccurredAtDesc } from './summary.js'
-import { TRANSACTION_TYPES, TRANSACTION_TYPE_META } from './transactionTypes.js'
+import { TRANSACTION_TYPES, getTypeMeta } from './transactionTypes.js'
 
 export const CSV_MIME_TYPE = 'text/csv;charset=utf-8'
 
@@ -29,10 +29,10 @@ function formatDeducted(transaction) {
  * CSV do extrato para Excel em pt-BR: BOM UTF-8, ";" como separador, "\r\n" entre linhas
  * e lançamentos do mais recente para o mais antigo.
  */
-export function buildTransactionsCsv(transactions) {
+export function buildTransactionsCsv(transactions, businessName) {
   const rows = sortByOccurredAtDesc(transactions).map((t) => [
     formatDateTimeBR(new Date(t.occurredAt)),
-    TRANSACTION_TYPE_META[t.type].label,
+    getTypeMeta(t.type, businessName).label,
     t.description ?? '',
     formatSignedAmount(t.type, t.amountCents),
     formatDeducted(t),
@@ -51,7 +51,7 @@ function slugify(text) {
 }
 
 /** "extrato-2026-12.csv", ou "extrato-2026-12-marcenaria.csv" quando o extrato está filtrado por tipo. */
-export function buildTransactionsCsvFileName(monthKey, type = null) {
-  const suffix = type ? `-${slugify(TRANSACTION_TYPE_META[type].shortLabel)}` : ''
+export function buildTransactionsCsvFileName(monthKey, type = null, businessName) {
+  const suffix = type ? `-${slugify(getTypeMeta(type, businessName).shortLabel)}` : ''
   return `extrato-${monthKey}${suffix}.csv`
 }

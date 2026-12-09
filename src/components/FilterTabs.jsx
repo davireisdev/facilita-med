@@ -1,19 +1,18 @@
-import { TRANSACTION_TYPES, TRANSACTION_TYPE_META } from '../domain/transactionTypes.js'
+import { TRANSACTION_TYPES, getTypeMeta } from '../domain/transactionTypes.js'
 
 export const FILTER_ALL = 'all'
 
-const TABS = [
-  { value: FILTER_ALL, label: 'Todos' },
-  ...Object.values(TRANSACTION_TYPES).map((type) => ({
-    value: type,
-    label: TRANSACTION_TYPE_META[type].shortLabel,
-  })),
-]
-
-export function FilterTabs({ value, onChange }) {
+export function FilterTabs({ value, onChange, businessName }) {
+  const tabs = [
+    { value: FILTER_ALL, label: 'Todos' },
+    ...Object.values(TRANSACTION_TYPES).map((type) => ({
+      value: type,
+      label: getTypeMeta(type, businessName).shortLabel,
+    })),
+  ]
   return (
     <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="tablist">
-      {TABS.map((tab) => (
+      {tabs.map((tab) => (
         <button
           key={tab.value}
           type="button"

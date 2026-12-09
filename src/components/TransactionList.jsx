@@ -1,5 +1,5 @@
 import { Inbox } from 'lucide-react'
-import { TRANSACTION_TYPES, TRANSACTION_TYPE_META } from '../domain/transactionTypes.js'
+import { TRANSACTION_TYPES, getTypeMeta } from '../domain/transactionTypes.js'
 import { TONE_CLASSES } from '../domain/tones.js'
 import { formatBRL } from '../lib/money.js'
 import { TRANSACTION_ICONS } from './transactionIcons.js'
@@ -11,7 +11,7 @@ const dateTimeFormatter = new Intl.DateTimeFormat('pt-BR', {
   minute: '2-digit',
 })
 
-export function TransactionList({ transactions, onSelect }) {
+export function TransactionList({ transactions, onSelect, businessName }) {
   if (transactions.length === 0) {
     return (
       <div className="flex flex-col items-center gap-2 rounded-2xl bg-white py-10 text-slate-400">
@@ -24,7 +24,7 @@ export function TransactionList({ transactions, onSelect }) {
   return (
     <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl bg-white shadow-sm">
       {transactions.map((t) => {
-        const meta = TRANSACTION_TYPE_META[t.type]
+        const meta = getTypeMeta(t.type, businessName)
         const tone = TONE_CLASSES[meta.tone]
         const Icon = TRANSACTION_ICONS[t.type]
         const isIncome = t.type === TRANSACTION_TYPES.SALARY_IN

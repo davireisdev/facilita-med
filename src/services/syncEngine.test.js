@@ -109,4 +109,33 @@ describe('syncEngine', () => {
     expect(sync.getState().lastSyncedAt).toBeNull()
     expect(await store.countPending()).toBe(1)
   })
+
+  it('sem usuário logado (isReady false) não envia nada', async () => {
+    let ready = false
+    remote.isReady = () => ready
+    const sync = engine()
+    await store.addTransaction(validInput)
+    await sync.sync()
+    expect(remote.calls.push).toEqual([])
+    ready = true
+    await sync.sync()
+    expect(remote.calls.push).toHaveLength(1)
+  })
+
+  it('envia e recebe o nome do negócio junto com os lançamentos', async () => {
+    const sent = []
+    remote.pushSettings = async (s) => sent.push(s.businessName)
+    remote.pullSettings = async () => ({ businessName: 'Do servidor', updatedAt: '2000-01-01T00:00:00.000Z' })
+    let pending = { businessName: 'Borracharia', updatedAt: '2026-12-09T10:00:00.000Z' }
+    const settings = {
+      getPending: () => pending,
+      markPushed: vi.fn(() => (pending = null)),
+      applyRemote: vi.fn(),
+      subscribe: () => () => {},
+    }
+    await createSyncEngine({ store, remote, settings, isOnline: () => true }).sync()
+    expect(sent).toEqual(['Borracharia'])
+    expect(settings.markPushed).toHaveBeenCalled()
+    expect(settings.applyRemote).toHaveBeenCalledWith({ businessName: 'Do servidor', updatedAt: '2000-01-01T00:00:00.000Z' })
+  })
 })

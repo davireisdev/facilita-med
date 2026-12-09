@@ -125,6 +125,15 @@ export function createLocalTransactionsStore(dbPromise) {
       return (await db.get(META, SYNC_CURSOR_KEY)) ?? null
     },
 
+    /** Apaga tudo do aparelho (ao sair da conta, para o próximo usuário não ver os dados). */
+    async clearAll() {
+      const db = await dbPromise
+      const tx = db.transaction([TRANSACTIONS, OUTBOX, META], 'readwrite')
+      await Promise.all([TRANSACTIONS, OUTBOX, META].map((name) => tx.objectStore(name).clear()))
+      await tx.done
+      notify('sync')
+    },
+
     async setSyncCursor(cursor) {
       const db = await dbPromise
       await db.put(META, cursor, SYNC_CURSOR_KEY)

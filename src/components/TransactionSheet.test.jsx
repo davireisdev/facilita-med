@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App.jsx'
 import { normalizeTransactionInput } from '../domain/transactionInput.js'
+import { createSettingsStore } from '../services/settingsStore.js'
 import { createSyncEngine } from '../services/syncEngine.js'
 
 // Os testes rodam em America/Sao_Paulo (UTC−3), definido no vite.config.js.
@@ -64,7 +65,8 @@ const seeded = [
 async function renderApp(initial = []) {
   const store = makeFakeStore(initial)
   const user = userEvent.setup()
-  render(<App store={store} syncEngine={createSyncEngine({ store, remote: null })} />)
+  const settingsStore = createSettingsStore(null)
+  render(<App store={store} syncEngine={createSyncEngine({ store, remote: null })} settingsStore={settingsStore} />)
   await waitFor(() => expect(store.getTransactions).toHaveBeenCalled())
   return { store, user }
 }
@@ -112,7 +114,7 @@ describe('TransactionSheet', () => {
     expect(within(sheet).queryByRole('button', { name: /Excluir/ })).toBeNull()
     expect(within(sheet).getByLabelText('Data e hora').value).toBe('2026-12-08T10:30')
 
-    await user.click(typeButton(sheet, 'Gasto da Marcenaria'))
+    await user.click(typeButton(sheet, 'Gasto Marcenaria'))
     const amount = within(sheet).getByLabelText('Valor')
     await user.type(amount, '4500')
     expect(amount.value).toBe('R$\u00a045,00')
@@ -157,13 +159,13 @@ describe('TransactionSheet', () => {
     await user.click(typeButton(sheet, 'Saída do Meu Salário'))
     expect(deductCheckbox(sheet)).toBeNull()
 
-    await user.click(typeButton(sheet, 'Gasto da Marcenaria'))
+    await user.click(typeButton(sheet, 'Gasto Marcenaria'))
     await user.click(deductCheckbox(sheet))
     expect(deductCheckbox(sheet).checked).toBe(true)
 
     await user.click(typeButton(sheet, 'Saída do Meu Salário'))
     expect(deductCheckbox(sheet)).toBeNull()
-    await user.click(typeButton(sheet, 'Gasto da Marcenaria'))
+    await user.click(typeButton(sheet, 'Gasto Marcenaria'))
     expect(deductCheckbox(sheet).checked).toBe(false)
   })
 
@@ -245,4 +247,28 @@ describe('TransactionSheet', () => {
     await user.click(within(sheet).getByRole('button', { name: 'Excluir' }))
     expect(store.deleteTransaction).not.toHaveBeenCalled()
   })
+
+describe('nome do negócio', () => {
+  it('trocar para Borracharia muda o tipo, o card e a aba', async () => {
+    const { user } = await renderApp(seeded)
+    await user.click(screen.getByRole('button', { name: 'Configurações' }))
+    const dialog = screen.getByRole('dialog', { name: 'Configurações' })
+    await user.click(within(dialog).getByRole('button', { name: 'Borracharia' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar' }))
+
+    expect(screen.getByText('Gasto Borracharia')).toBeTruthy()
+    expect(screen.getByRole('tab', { name: 'Borracharia' })).toBeTruthy()
+    const sheet = await openNew(user)
+    expect(typeButton(sheet, 'Gasto Borracharia')).toBeTruthy()
+  })
+
+  it('não aceita nome vazio', async () => {
+    const { user } = await renderApp()
+    await user.click(screen.getByRole('button', { name: 'Configurações' }))
+    const dialog = screen.getByRole('dialog', { name: 'Configurações' })
+    await user.clear(within(dialog).getByRole('textbox', { name: 'Nome do seu negócio' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar' }))
+    expect(within(dialog).getByRole('alert').textContent).toMatch('Informe')
+  })
+})
 })

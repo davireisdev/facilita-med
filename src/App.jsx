@@ -1,24 +1,30 @@
-import { Download, Plus } from 'lucide-react'
+import { Download, Plus, Settings } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { FILTER_ALL, FilterTabs } from './components/FilterTabs.jsx'
 import { MonthSelector } from './components/MonthSelector.jsx'
+import { SettingsSheet } from './components/SettingsSheet.jsx'
 import { SyncBadge } from './components/SyncBadge.jsx'
 import { SummaryCards } from './components/SummaryCards.jsx'
 import { TransactionList } from './components/TransactionList.jsx'
 import { TransactionSheet } from './components/TransactionSheet.jsx'
 import { CSV_MIME_TYPE, buildTransactionsCsv, buildTransactionsCsvFileName } from './domain/csv.js'
 import { computeSummary, filterByMonth, sortByOccurredAtDesc, toMonthKey } from './domain/summary.js'
+import { useAuth } from './hooks/useAuth.js'
+import { useSettings } from './hooks/useSettings.js'
 import { useTransactions } from './hooks/useTransactions.js'
 import { downloadTextFile } from './lib/download.js'
 
-/** `store` e `syncEngine` são opcionais: sem eles, valem os do app (services/index.js). */
-export default function App({ store, syncEngine } = {}) {
+/** `store`, `syncEngine` e `settingsStore` são opcionais: sem eles, valem os do app (services/index.js). */
+export default function App({ store, syncEngine, settingsStore } = {}) {
   const { transactions, isLoading, error, sync, addTransaction, updateTransaction, deleteTransaction } =
     useTransactions({ store, syncEngine })
   const [monthKey, setMonthKey] = useState(() => toMonthKey(new Date()))
   const [filter, setFilter] = useState(FILTER_ALL)
   // null = gaveta fechada; { transaction: null } = novo Pix; { transaction } = edição
   const [sheet, setSheet] = useState(null)
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false)
+  const { businessName, setBusinessName } = useSettings(settingsStore)
+  const auth = useAuth()
 
   const monthTransactions = useMemo(
     () => sortByOccurredAtDesc(filterByMonth(transactions, monthKey)),
@@ -31,8 +37,8 @@ export default function App({ store, syncEngine } = {}) {
   )
 
   function exportCsv() {
-    const fileName = buildTransactionsCsvFileName(monthKey, filter === FILTER_ALL ? null : filter)
-    downloadTextFile(fileName, buildTransactionsCsv(visible), CSV_MIME_TYPE)
+    const fileName = buildTransactionsCsvFileName(monthKey, filter === FILTER_ALL ? null : filter, businessName)
+    downloadTextFile(fileName, buildTransactionsCsv(visible, businessName), CSV_MIME_TYPE)
   }
 
   return (
@@ -40,13 +46,23 @@ export default function App({ store, syncEngine } = {}) {
       <header className="bg-slate-900 px-4 pb-16 pt-[max(1rem,env(safe-area-inset-top))] text-white">
         <div className="mb-4 flex items-center justify-between gap-2">
           <h1 className="text-lg font-semibold">Controle de Pix</h1>
-          <SyncBadge sync={sync} />
+          <div className="flex items-center gap-2">
+            <SyncBadge sync={sync} />
+            <button
+              type="button"
+              onClick={() => setIsSettingsOpen(true)}
+              aria-label="Configurações"
+              className="rounded-full p-2 text-white/80 hover:bg-white/10"
+            >
+              <Settings className="size-5" />
+            </button>
+          </div>
         </div>
         <MonthSelector value={monthKey} onChange={setMonthKey} />
       </header>
 
       <main className="-mt-12 space-y-6 px-4">
-        <SummaryCards summary={summary} />
+        <SummaryCards summary={summary} businessName={businessName} />
 
         <section className="space-y-3">
           <div className="flex items-center justify-between gap-2">
@@ -63,13 +79,13 @@ export default function App({ store, syncEngine } = {}) {
               CSV
             </button>
           </div>
-          <FilterTabs value={filter} onChange={setFilter} />
+          <FilterTabs value={filter} onChange={setFilter} businessName={businessName} />
           {error ? (
             <p className="rounded-xl bg-white p-4 text-sm text-expense">Não foi possível carregar os lançamentos.</p>
           ) : isLoading ? (
             <p className="p-4 text-sm text-slate-500">Carregando…</p>
           ) : (
-            <TransactionList transactions={visible} onSelect={(transaction) => setSheet({ transaction })} />
+            <TransactionList transactions={visible} businessName={businessName} onSelect={(transaction) => setSheet({ transaction })} />
           )}
         </section>
       </main>
@@ -89,10 +105,21 @@ export default function App({ store, syncEngine } = {}) {
         <TransactionSheet
           key={sheet.transaction?.id ?? 'new'}
           transaction={sheet.transaction}
+          businessName={businessName}
           onClose={() => setSheet(null)}
           onAdd={addTransaction}
           onUpdate={updateTransaction}
           onDelete={deleteTransaction}
+        />
+      )}
+
+      {isSettingsOpen && (
+        <SettingsSheet
+          businessName={businessName}
+          onSaveBusinessName={setBusinessName}
+          auth={auth}
+          pendingCount={sync.pendingCount}
+          onClose={() => setIsSettingsOpen(false)}
         />
       )}
     </div>

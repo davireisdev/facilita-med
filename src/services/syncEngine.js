@@ -9,9 +9,12 @@ const PERIODIC_SYNC_MS = 60_000
  * - pull(cursor): devolve { records, cursor } com o que mudou no servidor depois de `cursor`
  *   (null = tudo). O cursor é opaco para o app e deve vir de um relógio do servidor.
  *
+ * - isReady() (opcional): false enquanto não há usuário logado; o envio espera.
+ * - pushSettings / pullSettings (opcionais): configurações do usuário, junto com `settings`.
+ *
  * Sem `remote`, os dados ficam só no aparelho e a outbox acumula até existir um.
  */
-export function createSyncEngine({ store, remote, isOnline = () => globalThis.navigator?.onLine !== false }) {
+export function createSyncEngine({ store, remote, settings = null, isOnline = () => globalThis.navigator?.onLine !== false }) {
   const listeners = new Set()
   let state = { isSyncing: false, lastSyncedAt: null, lastError: null }
   let running = null
@@ -33,6 +36,15 @@ export function createSyncEngine({ store, remote, isOnline = () => globalThis.na
     const { records, cursor: nextCursor } = await remote.pull(cursor)
     if (records.length > 0) await store.applyRemote(records)
     if (nextCursor !== cursor) await store.setSyncCursor(nextCursor)
+
+    if (settings && remote.pushSettings) {
+      const pendingSettings = settings.getPending()
+      if (pendingSettings) {
+        await remote.pushSettings(pendingSettings)
+        settings.markPushed(pendingSettings)
+      }
+      settings.applyRemote(await remote.pullSettings())
+    }
   }
 
   async function loop() {
@@ -52,7 +64,7 @@ export function createSyncEngine({ store, remote, isOnline = () => globalThis.na
   }
 
   function sync() {
-    if (!remote || !isOnline()) return Promise.resolve()
+    if (!remote || !isOnline() || remote.isReady?.() === false) return Promise.resolve()
     if (running) {
       rerun = true
       return running
@@ -68,9 +80,11 @@ export function createSyncEngine({ store, remote, isOnline = () => globalThis.na
     const onVisible = () => {
       if (document.visibilityState === 'visible') sync()
     }
-    const unsubscribeStore = store.subscribe(({ source }) => {
+    const onLocal = ({ source }) => {
       if (source === 'local') sync()
-    })
+    }
+    const unsubscribeStore = store.subscribe(onLocal)
+    const unsubscribeSettings = settings?.subscribe(onLocal) ?? (() => {})
     window.addEventListener('online', sync)
     document.addEventListener('visibilitychange', onVisible)
     const interval = setInterval(sync, PERIODIC_SYNC_MS)
@@ -78,6 +92,7 @@ export function createSyncEngine({ store, remote, isOnline = () => globalThis.na
 
     return () => {
       unsubscribeStore()
+      unsubscribeSettings()
       window.removeEventListener('online', sync)
       document.removeEventListener('visibilitychange', onVisible)
       clearInterval(interval)

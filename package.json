@@ -13,6 +13,7 @@
     "generate-pwa-assets": "pwa-assets-generator"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "idb": "^8.0.4",
     "lucide-react": "^1.89.0",
     "react": "^19.3.1",
